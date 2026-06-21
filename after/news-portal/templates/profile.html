@@ -1,0 +1,197 @@
+<!-- templates/profile.html - Управление профилем и предпочтениями -->
+{% extends "base.html" %}
+
+{% block title %}Профиль пользователя{% endblock %}
+
+{% block content %}
+<div class="row fade-in">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="bi bi-person-circle" style="font-size: 5rem; color: var(--secondary-color);"></i>
+                <h3 class="mt-3">{{ user.username }}</h3>
+                <p class="text-muted">{{ user.email }}</p>
+                <p class="text-muted">
+                    <i class="bi bi-calendar"></i> Зарегистрирован: {{ user.created_at }}
+                </p>
+                {% if user.is_admin %}
+                <span class="badge bg-warning text-dark">Администратор</span>
+                {% endif %}
+                {% if user.is_editor %}
+                <span class="badge bg-info text-dark">Редактор</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <!-- Управление предпочтениями -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-star"></i> Мои предпочтения
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="preferencesList" class="mb-3">
+                    <!-- Список предпочтений будет загружен динамически -->
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-8">
+                        <select id="categorySelect" class="form-select">
+                            <option value="">Выберите категорию</option>
+                            <option value="business">Бизнес</option>
+                            <option value="technology">Технологии</option>
+                            <option value="science">Наука</option>
+                            <option value="health">Здоровье</option>
+                            <option value="sports">Спорт</option>
+                            <option value="entertainment">Развлечения</option>
+                            <option value="general">Общее</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" id="preferenceScore" class="form-control" placeholder="Вес" min="1" max="5" value="1">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-custom w-100" onclick="addPreference()">
+                            <i class="bi bi-plus"></i> Добавить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Статистика чтения -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up"></i> История чтения
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="readingHistory">
+                    <!-- История будет загружена динамически -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Загрузка предпочтений пользователя
+async function loadPreferences() {
+    try {
+        const response = await fetch('/api/preferences');
+        const preferences = await response.json();
+        
+        const container = document.getElementById('preferencesList');
+        
+        if (preferences.length === 0) {
+            container.innerHTML = '<p class="text-muted">У вас пока нет предпочтений</p>';
+            return;
+        }
+        
+        container.innerHTML = preferences.map(p => `
+            <div class="preference-tag" style="margin: 5px;">
+                ${p.category} (вес: ${p.preference_score})
+                <i class="bi bi-x" onclick="deletePreference(${p.id})" style="cursor: pointer;"></i>
+            </div>
+        `).join('');
+    } catch (error) {
+        showAlert('Ошибка загрузки предпочтений', 'danger');
+    }
+}
+
+// Добавление нового предпочтения
+async function addPreference() {
+    const category = document.getElementById('categorySelect').value;
+    const score = document.getElementById('preferenceScore').value;
+    
+    if (!category) {
+        showAlert('Выберите категорию', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/preferences', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                category: category,
+                preference_score: parseInt(score)
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Предпочтение добавлено');
+            loadPreferences();
+            
+            // Очистка полей
+            document.getElementById('categorySelect').value = '';
+            document.getElementById('preferenceScore').value = '1';
+        } else {
+            showAlert(data.error || 'Ошибка добавления', 'danger');
+        }
+    } catch (error) {
+        showAlert('Ошибка сети', 'danger');
+    }
+}
+
+// Удаление предпочтения
+async function deletePreference(id) {
+    if (!confirm('Удалить это предпочтение?')) return;
+    
+    try {
+        const response = await fetch(`/api/preferences/${id}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Предпочтение удалено');
+            loadPreferences();
+        }
+    } catch (error) {
+        showAlert('Ошибка удаления', 'danger');
+    }
+}
+
+// Загрузка истории чтения
+async function loadHistory() {
+    try {
+        const response = await fetch('/api/history');
+        const data = await response.json();
+        
+        const container = document.getElementById('readingHistory');
+        
+        if (data.history.length === 0) {
+            container.innerHTML = '<p class="text-muted">История чтения пуста</p>';
+            return;
+        }
+        
+        container.innerHTML = data.history.map(item => `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <a href="/article/${item.article_id}" class="text-decoration-none">
+                    ${item.article_title}
+                </a>
+                <small class="text-muted">${item.read_at}</small>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка загрузки истории:', error);
+    }
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', () => {
+    loadPreferences();
+    loadHistory();
+});
+</script>
+{% endblock %}

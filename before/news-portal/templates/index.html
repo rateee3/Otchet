@@ -1,0 +1,64 @@
+<!-- templates/index.html - Главная страница -->
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="text-center fade-in">
+    <h1 class="display-4 mb-4">Персонализированный новостной портал</h1>
+    
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8">
+            <p class="lead">
+                Получайте только те новости, которые вам интересны. 
+                Настройте свои предпочтения и наслаждайтесь персонализированной лентой.
+            </p>
+        </div>
+    </div>
+    
+    {% if not session.user_id %}
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="d-grid gap-3">
+                <a href="/register" class="btn btn-custom btn-lg">
+                    <i class="bi bi-person-plus"></i> Начать
+                </a>
+                <a href="/login" class="btn btn-outline-secondary btn-lg">
+                    <i class="bi bi-box-arrow-in-right"></i> Войти
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <a href="/dashboard" class="btn btn-custom btn-lg">
+                <i class="bi bi-grid"></i> Перейти к ленте
+            </a>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Особенности системы -->
+    <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <i class="bi bi-person-circle" style="font-size: 3rem; color: var(--secondary-color);"></i>
+                    <h4 class="mt-3">Персонализация</h4>
+                    <p>Настройте категории новостей под свои интересы</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <i class="bi bi-graph-up" style="font-size: 3rem; color: var(--secondary-color);"></i>
+                    <h4 class="mt-3">Аналитика</h4>
+                    <p>Отслеживайте свою активность и интересы</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

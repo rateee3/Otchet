@@ -1,0 +1,150 @@
+<!-- templates/admin.html - Панель администратора -->
+{% extends "base.html" %}
+
+{% block title %}Панель администратора{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <h1 class="mb-4"><i class="bi bi-gear"></i> Панель администратора</h1>
+    
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Пользователи</h5>
+                    <h2 id="usersCount">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Статьи</h5>
+                    <h2 id="articlesCount">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">Просмотры сегодня</h5>
+                    <h2 id="todayViews">0</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Управление новостями (опционально) -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-cloud-download"></i> Управление контентом
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <p>Редакторы могут создавать новости вручную через панель редактора.</p>
+                    <a href="/editor" class="btn btn-custom">
+                        <i class="bi bi-pencil-square"></i> Перейти в панель редактора
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Статистика по категориям -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-pie-chart"></i> Статистика по категориям
+            </h5>
+        </div>
+        <div class="card-body">
+            <canvas id="categoryChart" style="max-height: 400px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Управление пользователями -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-people"></i> Управление пользователями
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p>Просмотр всех пользователей, назначение редакторов и удаление аккаунтов.</p>
+                <a href="/admin/users" class="btn btn-custom">
+                    <i class="bi bi-people"></i> Управление пользователями
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+
+    
+let categoryChart = null;
+
+// Загрузка статистики
+async function loadStats() {
+    try {
+        const response = await fetch('/api/admin/stats');
+        const stats = await response.json();
+        
+        document.getElementById('usersCount').textContent = stats.users_count;
+        document.getElementById('articlesCount').textContent = stats.articles_count;
+        document.getElementById('todayViews').textContent = stats.today_views;
+        
+        updateChart(stats.category_stats);
+    } catch (error) {
+        showAlert('Ошибка загрузки статистики', 'danger');
+    }
+}
+
+// Обновление графика
+function updateChart(categoryStats) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+    
+    if (!categoryStats || categoryStats.length === 0) {
+        return;
+    }
+    
+    categoryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: categoryStats.map(s => s.category),
+            datasets: [{
+                label: 'Количество статей',
+                data: categoryStats.map(s => s.count),
+                backgroundColor: 'rgba(52, 152, 219, 0.5)',
+                borderColor: 'rgba(52, 152, 219, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+{% endblock %}

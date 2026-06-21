@@ -1,0 +1,109 @@
+<!-- templates/login.html - Страница входа -->
+{% extends "base.html" %}
+
+{% block title %}Вход в систему{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card fade-in">
+            <div class="card-body">
+                <h2 class="text-center mb-4">
+                    <i class="bi bi-box-arrow-in-right"></i> Вход
+                </h2>
+                
+                <form id="loginForm" novalidate>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Имя пользователя <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                        <div class="invalid-feedback" id="usernameError"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="invalid-feedback" id="passwordError"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-custom w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Войти
+                    </button>
+                </form>
+                
+                <hr>
+                
+                <p class="text-center mb-0">
+                    Нет аккаунта? <a href="/register">Зарегистрироваться</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    document.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+    
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    
+    if (!username) {
+        document.getElementById('username').classList.add('is-invalid');
+        document.getElementById('usernameError').textContent = 'Введите имя пользователя';
+        return;
+    }
+    
+    if (!password) {
+        document.getElementById('password').classList.add('is-invalid');
+        document.getElementById('passwordError').textContent = 'Введите пароль';
+        return;
+    }
+    
+    const formData = {
+        username: username,
+        password: password
+    };
+    
+    try {
+        const response = await fetch('/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Вход выполнен успешно!');
+            window.location.href = data.redirect || '/dashboard';
+        } else {
+            if (data.field === 'username') {
+                document.getElementById('username').classList.add('is-invalid');
+                document.getElementById('usernameError').textContent = data.error;
+            } else if (data.field === 'password') {
+                document.getElementById('password').classList.add('is-invalid');
+                document.getElementById('passwordError').textContent = data.error;
+            } else {
+                showAlert(data.error || 'Ошибка входа', 'danger');
+            }
+        }
+    } catch (error) {
+        showAlert('Ошибка соединения с сервером', 'danger');
+        console.error('Login error:', error);
+    }
+});
+
+document.querySelectorAll('#loginForm input').forEach(input => {
+    input.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+        const feedback = this.parentElement.querySelector('.invalid-feedback');
+        if (feedback) feedback.textContent = '';
+    });
+});
+</script>
+{% endblock %}

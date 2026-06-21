@@ -1,0 +1,166 @@
+<!-- templates/register.html - Страница регистрации -->
+{% extends "base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card fade-in">
+            <div class="card-body">
+                <h2 class="text-center mb-4">
+                    <i class="bi bi-person-plus"></i> Регистрация
+                </h2>
+                
+                <form id="registerForm" novalidate>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Имя пользователя <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="username" name="username" 
+                               required minlength="3" maxlength="50"
+                               pattern="[a-zA-Z0-9_-]+"
+                               placeholder="от 3 до 50 символов (латиница, цифры, _, -)">
+                        <small class="text-muted">Только латиница, цифры, символы "_" и "-"</small>
+                        <div class="invalid-feedback" id="usernameError"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               required placeholder="example@domain.com">
+                        <small class="text-muted">Введите корректный email адрес</small>
+                        <div class="invalid-feedback" id="emailError"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               required minlength="6" maxlength="100"
+                               placeholder="минимум 6 символов">
+                        <div class="invalid-feedback" id="passwordError"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Подтверждение пароля <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                        <div class="invalid-feedback" id="confirmError"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-custom w-100">
+                        <i class="bi bi-person-plus"></i> Зарегистрироваться
+                    </button>
+                </form>
+                
+                <hr>
+                
+                <p class="text-center mb-0">
+                    Уже есть аккаунт? <a href="/login">Войти</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    // Сброс ошибок
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    document.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+    
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+    
+    // Клиентская валидация
+    let isValid = true;
+    
+    // Валидация username
+    if (username.length < 3) {
+        document.getElementById('username').classList.add('is-invalid');
+        document.getElementById('usernameError').textContent = 'Имя пользователя должно содержать минимум 3 символа';
+        isValid = false;
+    } else if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+        document.getElementById('username').classList.add('is-invalid');
+        document.getElementById('usernameError').textContent = 'Имя пользователя может содержать только латиницу, цифры, "_" и "-"';
+        isValid = false;
+    }
+    
+    // Валидация email (с проверкой домена верхнего уровня)
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(email)) {
+        document.getElementById('email').classList.add('is-invalid');
+        document.getElementById('emailError').textContent = 'Введите корректный email адрес (пример: user@domain.com)';
+        isValid = false;
+    }
+    
+    // Валидация пароля
+    if (password.length < 6) {
+        document.getElementById('password').classList.add('is-invalid');
+        document.getElementById('passwordError').textContent = 'Пароль должен содержать минимум 6 символов';
+        isValid = false;
+    }
+    
+    // Проверка совпадения паролей
+    if (password !== confirmPassword) {
+        document.getElementById('confirmPassword').classList.add('is-invalid');
+        document.getElementById('confirmError').textContent = 'Пароли не совпадают';
+        isValid = false;
+    }
+    
+    if (!isValid) return;
+    
+    const formData = {
+        username: username,
+        email: email,
+        password: password
+    };
+    
+    try {
+        const response = await fetch('/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Регистрация успешна! Перенаправление...');
+            setTimeout(() => {
+                window.location.href = data.redirect || '/dashboard';
+            }, 1500);
+        } else {
+            // Показываем ошибку для конкретного поля
+            if (data.field === 'username') {
+                document.getElementById('username').classList.add('is-invalid');
+                document.getElementById('usernameError').textContent = data.error;
+            } else if (data.field === 'email') {
+                document.getElementById('email').classList.add('is-invalid');
+                document.getElementById('emailError').textContent = data.error;
+            } else if (data.field === 'password') {
+                document.getElementById('password').classList.add('is-invalid');
+                document.getElementById('passwordError').textContent = data.error;
+            } else {
+                showAlert(data.error || 'Ошибка регистрации', 'danger');
+            }
+        }
+    } catch (error) {
+        showAlert('Ошибка соединения с сервером', 'danger');
+        console.error('Register error:', error);
+    }
+});
+
+// Очистка ошибок при вводе
+document.querySelectorAll('#registerForm input').forEach(input => {
+    input.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+        const feedback = this.parentElement.querySelector('.invalid-feedback');
+        if (feedback) feedback.textContent = '';
+    });
+});
+</script>
+{% endblock %}

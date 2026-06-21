@@ -1,0 +1,202 @@
+<!-- templates/article.html - Просмотр статьи с комментариями -->
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }}{% endblock %}
+
+{% block content %}
+<div class="row fade-in">
+    <div class="col-lg-8 mx-auto">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/dashboard">Лента</a></li>
+                <li class="breadcrumb-item active">{{ article.category }}</li>
+            </ol>
+        </nav>
+        
+        <article>
+            <h1 class="mb-4">{{ article.title }}</h1>
+            
+            <div class="mb-4">
+                <span class="badge bg-primary">{{ article.category }}</span>
+                <span class="text-muted ms-2">
+                    <i class="bi bi-building"></i> {{ article.source }}
+                </span>
+                <span class="text-muted ms-2">
+                    <i class="bi bi-clock"></i> {{ article.published_at }}
+                </span>
+                <span class="text-muted ms-2">
+                    <i class="bi bi-eye"></i> {{ article.views_count }} просмотров
+                </span>
+            </div>
+            
+            {% if article.image_url %}
+            <img src="{{ article.image_url }}" class="img-fluid rounded mb-4" alt="{{ article.title }}">
+            {% endif %}
+            
+            <div class="content">
+                {% if article.content %}
+                    {{ article.content | safe }}
+                {% else %}
+                    {{ article.summary | safe }}
+                {% endif %}
+            </div>
+            
+            <div class="mt-4">
+                <a href="{{ article.url }}" target="_blank" class="btn btn-custom">
+                    <i class="bi bi-box-arrow-up-right"></i> Читать оригинал
+                </a>
+                <a href="/dashboard" class="btn btn-outline-secondary ms-2">
+                    <i class="bi bi-arrow-left"></i> Вернуться к ленте
+                </a>
+            </div>
+        </article>
+        
+        <!-- Секция комментариев -->
+        <div class="card mt-5">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-chat-dots"></i> Комментарии
+                    <span id="commentsCount" class="badge bg-secondary ms-2">0</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Форма добавления комментария -->
+                <div class="mb-4">
+                    <textarea class="form-control" id="commentContent" rows="3" 
+                              placeholder="Напишите ваш комментарий..."></textarea>
+                    <button class="btn btn-custom mt-2" onclick="addComment()">
+                        <i class="bi bi-send"></i> Отправить
+                    </button>
+                </div>
+                
+                <!-- Список комментариев -->
+                <div id="commentsList">
+                    <div class="text-center text-muted">
+                        <div class="spinner-border spinner-border-sm"></div> Загрузка комментариев...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Передаем данные из Jinja2 в JavaScript переменные
+const ARTICLE_ID = {{ article.id }};
+const USER_ID = {{ session.user_id }};
+const USERNAME = '{{ session.username }}';
+
+// Загрузка комментариев
+async function loadComments() {
+    try {
+        const response = await fetch(`/api/comments/${ARTICLE_ID}`);
+        const comments = await response.json();
+        
+        const container = document.getElementById('commentsList');
+        const countSpan = document.getElementById('commentsCount');
+        
+        countSpan.textContent = comments.length;
+        
+        if (comments.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center">Пока нет комментариев. Будьте первым!</p>';
+            return;
+        }
+        
+        container.innerHTML = comments.map(comment => `
+            <div class="border-bottom pb-3 mb-3" id="comment-${comment.id}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong><i class="bi bi-person-circle"></i> ${escapeHtml(comment.username)}</strong>
+                        <small class="text-muted ms-2">${comment.created_at}</small>
+                    </div>
+                    ${USER_ID === {{ session.user_id }} && {{ session.is_admin|tojson }} ? `
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteComment(${comment.id})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    ` : ''}
+                </div>
+                <p class="mt-2 mb-0">${escapeHtml(comment.content)}</p>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка загрузки комментариев:', error);
+        document.getElementById('commentsList').innerHTML = 
+            '<p class="text-danger text-center">Ошибка загрузки комментариев</p>';
+    }
+}
+
+// Добавление комментария
+async function addComment() {
+    const content = document.getElementById('commentContent').value.trim();
+    
+    if (!content) {
+        showAlert('Введите текст комментария', 'warning');
+        return;
+    }
+    
+    if (content.length > 1000) {
+        showAlert('Комментарий не должен превышать 1000 символов', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/comments', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                article_id: ARTICLE_ID,
+                user_id: USER_ID,
+                username: USERNAME,
+                content: content
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('commentContent').value = '';
+            showAlert('Комментарий добавлен');
+            loadComments();
+        } else {
+            showAlert(data.error || 'Ошибка добавления комментария', 'danger');
+        }
+    } catch (error) {
+        showAlert('Ошибка сети', 'danger');
+    }
+}
+
+// Удаление комментария (админ)
+async function deleteComment(commentId) {
+    if (!confirm('Удалить этот комментарий?')) return;
+    
+    try {
+        const response = await fetch(`/api/comments/${commentId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Комментарий удален');
+            loadComments();
+        } else {
+            showAlert('Ошибка удаления', 'danger');
+        }
+    } catch (error) {
+        showAlert('Ошибка сети', 'danger');
+    }
+}
+
+// Экранирование HTML
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', loadComments);
+</script>
+{% endblock %}

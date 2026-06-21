@@ -1,0 +1,115 @@
+<!-- templates/create_article.html - Создание новой статьи -->
+{% extends "base.html" %}
+
+{% block title %}Создание статьи{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-plus-circle"></i> Создание новой статьи
+                </h4>
+            </div>
+            <div class="card-body">
+                <form id="createArticleForm">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Заголовок *</label>
+                        <input type="text" class="form-control" id="title" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Категория *</label>
+                        <select class="form-select" id="category" required>
+                            <option value="">Выберите категорию</option>
+                            <option value="business">Бизнес</option>
+                            <option value="technology">Технологии</option>
+                            <option value="science">Наука</option>
+                            <option value="health">Здоровье</option>
+                            <option value="sports">Спорт</option>
+                            <option value="entertainment">Развлечения</option>
+                            <option value="general">Общее</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="summary" class="form-label">Краткое описание</label>
+                        <textarea class="form-control" id="summary" rows="2"></textarea>
+                        <small class="text-muted">Если не указано, будет взято из начала текста</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Текст статьи *</label>
+                        <textarea class="form-control" id="content" rows="10" required></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="source" class="form-label">Источник</label>
+                        <input type="text" class="form-control" id="source" value="Редакция портала">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="image_url" class="form-label">URL изображения</label>
+                        <input type="url" class="form-control" id="image_url" placeholder="https://...">
+                        <small class="text-muted">Оставьте пустым для использования изображения по умолчанию</small>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_published" checked>
+                        <label class="form-check-label" for="is_published">Опубликовать сразу</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-custom">
+                            <i class="bi bi-check-lg"></i> Создать статью
+                        </button>
+                        <a href="/editor" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Вернуться
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('createArticleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = {
+        title: document.getElementById('title').value,
+        category: document.getElementById('category').value,
+        summary: document.getElementById('summary').value,
+        content: document.getElementById('content').value,
+        source: document.getElementById('source').value,
+        image_url: document.getElementById('image_url').value,
+        is_published: document.getElementById('is_published').checked
+    };
+    
+    try {
+        const response = await fetch('/api/articles', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Статья успешно создана!');
+            setTimeout(() => {
+                window.location.href = '/editor';
+            }, 1500);
+        } else {
+            showAlert(data.error || 'Ошибка создания статьи', 'danger');
+        }
+    } catch (error) {
+        showAlert('Ошибка сети', 'danger');
+    }
+});
+</script>
+{% endblock %}

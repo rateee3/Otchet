@@ -1,0 +1,115 @@
+<!-- templates/edit_article.html - Редактирование статьи -->
+{% extends "base.html" %}
+
+{% block title %}Редактирование статьи{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-pencil"></i> Редактирование статьи
+                </h4>
+            </div>
+            <div class="card-body">
+                <form id="editArticleForm">
+                    <input type="hidden" id="article_id" value="{{ article.id }}">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Заголовок *</label>
+                        <input type="text" class="form-control" id="title" value="{{ article.title }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Категория *</label>
+                        <select class="form-select" id="category" required>
+                            <option value="business" {% if article.category == 'business' %}selected{% endif %}>Бизнес</option>
+                            <option value="technology" {% if article.category == 'technology' %}selected{% endif %}>Технологии</option>
+                            <option value="science" {% if article.category == 'science' %}selected{% endif %}>Наука</option>
+                            <option value="health" {% if article.category == 'health' %}selected{% endif %}>Здоровье</option>
+                            <option value="sports" {% if article.category == 'sports' %}selected{% endif %}>Спорт</option>
+                            <option value="entertainment" {% if article.category == 'entertainment' %}selected{% endif %}>Развлечения</option>
+                            <option value="general" {% if article.category == 'general' %}selected{% endif %}>Общее</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="summary" class="form-label">Краткое описание</label>
+                        <textarea class="form-control" id="summary" rows="2">{{ article.summary }}</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Текст статьи *</label>
+                        <textarea class="form-control" id="content" rows="10" required>{{ article.content }}</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="source" class="form-label">Источник</label>
+                        <input type="text" class="form-control" id="source" value="{{ article.source }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="image_url" class="form-label">URL изображения</label>
+                        <input type="url" class="form-control" id="image_url" value="{{ article.image_url }}">
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_published" {% if article.is_published %}checked{% endif %}>
+                        <label class="form-check-label" for="is_published">Опубликовано</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-custom">
+                            <i class="bi bi-check-lg"></i> Сохранить изменения
+                        </button>
+                        <a href="/editor" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Вернуться
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('editArticleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const articleId = document.getElementById('article_id').value;
+    const formData = {
+        title: document.getElementById('title').value,
+        category: document.getElementById('category').value,
+        summary: document.getElementById('summary').value,
+        content: document.getElementById('content').value,
+        source: document.getElementById('source').value,
+        image_url: document.getElementById('image_url').value,
+        is_published: document.getElementById('is_published').checked
+    };
+    
+    try {
+        const response = await fetch(`/api/articles/${articleId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Статья успешно обновлена!');
+            setTimeout(() => {
+                window.location.href = '/editor';
+            }, 1500);
+        } else {
+            showAlert(data.error || 'Ошибка обновления', 'danger');
+        }
+    } catch (error) {
+        showAlert('Ошибка сети', 'danger');
+    }
+});
+</script>
+{% endblock %}
